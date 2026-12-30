@@ -1,0 +1,17 @@
+{
+  "name": "SchröderScorer",
+  "short_name": "SchröderScorer",
+  "description": "Dart-Scorer App für das iPad mit X01, Cricket, Training, Gruppenspielen, Turnierbaum, Statistiken und eigener Stimme.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#e8f4fc",
+  "theme_color": "#0284c7",
+  "icons": [
+    {
+      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='40' fill='%230284c7'/%3E%3Ccircle cx='96' cy='96' r='68' fill='%23ffffff'/%3E%3Ccircle cx='96' cy='96' r='56' fill='%230f2c44'/%3E%3Ccircle cx='96' cy='96' r='34' fill='%230284c7'/%3E%3Ccircle cx='96' cy='96' r='16' fill='%23dc2626'/%3E%3C/svg%3E",
+      "sizes": "192x192",
+      "type": "image/svg+xml"
+    }
+  ]
+}
