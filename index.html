@@ -1,0 +1,960 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="SchröderScorer">
+<meta name="theme-color" content="#0284c7">
+<link rel="manifest" href="./manifest.json">
+<title>SchröderScorer</title>
+<style>
+:root{
+  --bg1:#e8f4fc;--bg2:#d6ecfa;--card:#ffffff;--border:#b8daf2;
+  --text:#0f2c44;--muted:#486984;--accent:#0284c7;--accent-dark:#0369a1;
+  --danger:#dc2626;--ok:#16a34a;--tab-bg:rgba(255,255,255,0.92);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
+input,select{ -webkit-user-select:text;user-select:text }
+html,body{margin:0;padding:0;min-height:100%;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:linear-gradient(180deg,var(--bg1),var(--bg2));color:var(--text);touch-action:manipulation}
+body{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+header.apphead{text-align:center;padding:calc(18px + env(safe-area-inset-top)) 16px 10px}
+header.apphead h1{margin:0;font-size:32px;font-style:italic;letter-spacing:-0.5px;color:var(--text);display:inline-block;border-bottom:4px solid var(--accent);padding-bottom:4px}
+header.apphead .ver{font-size:12px;color:var(--muted);margin-top:4px}
+main{max-width:960px;margin:0 auto;padding:8px 14px 20px}
+.page{display:none}.page.active{display:block}
+.card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:16px;margin:10px 0;box-shadow:0 2px 10px rgba(2,132,199,0.08)}
+.card h2{margin:0 0 10px;font-size:19px;color:var(--text)}
+.card h3{margin:12px 0 6px;font-size:16px;color:var(--accent-dark)}
+.btn{appearance:none;border:1px solid var(--border);background:#f0f8ff;color:var(--text);font-size:17px;font-weight:600;padding:12px 16px;margin:4px 4px 4px 0;border-radius:12px;cursor:pointer}
+.btn:active{transform:scale(0.98)}
+.btn.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.primary{background:var(--accent-dark);border-color:var(--accent-dark);color:#fff}
+.btn.danger{background:var(--danger);border-color:var(--danger);color:#fff}
+.btn.ok{background:var(--ok);border-color:var(--ok);color:#fff}
+.btn.block{display:block;width:100%;text-align:left;padding:16px 18px;margin:8px 0}
+.btn.block small{display:block;font-weight:400;font-size:14px;color:var(--muted);margin-top:2px}
+.btn.primary small,.btn.on small{color:rgba(255,255,255,0.88)}
+.row{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:8px 0}
+input[type="text"],input[type="number"],select{font-size:17px;padding:10px 12px;border-radius:10px;border:1px solid var(--border);background:#fff;color:var(--text);min-width:120px}
+.subpanel{display:none;margin-top:10px;padding-top:10px;border-top:1px dashed var(--border)}
+.subpanel.open{display:block}
+.muted{color:var(--muted);font-size:14px}
+.badge{display:inline-block;background:#e0f2fe;color:var(--accent-dark);border:1px solid var(--border);border-radius:999px;padding:3px 10px;font-size:13px;font-weight:600}
+
+/* Game View */
+#game{display:none;max-width:1100px;margin:0 auto;padding:calc(10px + env(safe-area-inset-top)) 12px calc(24px + env(safe-area-inset-bottom))}
+#game.active{display:block}
+.gwrap{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-start;justify-content:center}
+#boardWrap{flex:0 0 auto;width:min(92vw,68vh,540px);text-align:center}
+#board{width:100%;height:auto;display:block;margin:0 auto}
+#pad{display:none;width:100%;max-width:540px;background:var(--card);border:1px solid var(--border);border-radius:16px;padding:12px}
+#pad .pgrid{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:10px}
+#pad button{margin:0;padding:14px 6px;font-size:18px;font-weight:700;border-radius:10px;border:1px solid var(--border);background:#f0f8ff;color:var(--text)}
+#pad button.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+#info{flex:1;min-width:280px}
+.pl{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:12px 16px;margin:8px 0;display:flex;justify-content:space-between;align-items:center}
+.pl.act{background:#e0f2fe;border:2px solid var(--accent)}
+.pl .pname{font-size:20px;font-weight:700}
+.pl .psub{font-size:13px;color:var(--muted)}
+.pl .pscore{font-size:38px;font-weight:800;color:var(--accent-dark)}
+#darts{display:flex;gap:8px;margin:10px 0}
+#darts span{flex:1;background:var(--card);border:1px solid var(--border);border-radius:10px;padding:10px;text-align:center;font-size:20px;font-weight:700;min-height:46px}
+#msg{min-height:28px;font-size:19px;font-weight:700;color:var(--accent-dark);margin:8px 0}
+table.cr{width:100%;border-collapse:collapse;background:var(--card);border-radius:12px;overflow:hidden;border:1px solid var(--border);font-size:19px}
+table.cr th,table.cr td{padding:8px 6px;border:1px solid var(--border);text-align:center}
+table.cr .act{background:#e0f2fe;font-weight:700}
+
+/* Bracket */
+.round{margin:10px 0}
+.match{background:#f0f8ff;border:1px solid var(--border);border-radius:12px;padding:10px 12px;margin:6px 0;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.match.done{background:#dcfce7;border-color:#86efac}
+
+/* Tabs */
+nav#tabs{position:fixed;left:0;right:0;bottom:0;z-index:9999;display:flex;justify-content:center;background:var(--tab-bg);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-top:1px solid var(--border);padding:6px 8px calc(6px + env(safe-area-inset-bottom))}
+nav#tabs button{flex:1;max-width:180px;background:none;border:0;color:var(--muted);font-size:12px;font-weight:600;padding:6px 4px;display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer;touch-action:manipulation}
+nav#tabs button svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+nav#tabs button.on{color:var(--accent)}
+
+/* Update Banner */
+#updateBanner{display:none;background:#0284c7;color:#fff;padding:10px 14px;border-radius:12px;margin:0 0 12px;justify-content:space-between;align-items:center;gap:10px;font-size:14px;font-weight:600}
+#updateBanner.show{display:flex}
+
+@media (orientation:landscape) and (min-width:760px){
+  #boardWrap{width:min(48vw,74vh,520px)}
+}
+</style>
+</head>
+<body>
+
+<div id="setup">
+<header class="apphead">
+  <h1>SchröderScorer</h1>
+  <div class="ver">Version <span id="appVer">1.0.0</span></div>
+</header>
+
+<main>
+  <div id="updateBanner">
+    <span>Eine neue Version ist verfügbar!</span>
+    <button type="button" class="btn" style="margin:0;padding:6px 12px;font-size:14px" onclick="applyUpdate()">Jetzt aktualisieren</button>
+  </div>
+
+  <!-- TAB 0: SPIEL -->
+  <section class="page active" id="p0">
+    <div class="card">
+      <h2>Spieler</h2>
+      <div class="row" id="nBtns"></div>
+      <div class="row" id="names"></div>
+    </div>
+
+    <div class="card">
+      <h2>Spielmodus wählen</h2>
+      <button type="button" class="btn block primary" onclick="quickGame()">
+        Schnelles Spiel
+        <small>501 · Single In · Double Out</small>
+      </button>
+
+      <button type="button" class="btn block" onclick="togglePanel('panX01')">
+        X01
+        <small>301, 501, 701, 1001 oder eigene Punktzahl</small>
+      </button>
+      <div class="subpanel" id="panX01">
+        <div class="row">Punkte: <span id="gBtns"></span></div>
+        <div class="row">Eigene Punktzahl: <input type="number" id="customPts" min="2" max="9999" placeholder="z.B. 170" onchange="if(this.value>1){cfg.g=+this.value;renderOpts()}"></div>
+        <div class="row">Rein: <span id="iBtns"></span></div>
+        <div class="row">Raus: <span id="oBtns"></span></div>
+        <button type="button" class="btn primary" onclick="startX01()">X01 starten</button>
+      </div>
+
+      <button type="button" class="btn block" onclick="togglePanel('panCr')">
+        Cricket
+        <small>Standard oder Cut Throat</small>
+      </button>
+      <div class="subpanel" id="panCr">
+        <button type="button" class="btn primary" onclick="startCricket(false)">Standard starten</button>
+        <button type="button" class="btn" onclick="startCricket(true)">Cut Throat starten</button>
+      </div>
+
+      <button type="button" class="btn block" onclick="togglePanel('panTrain')">
+        Trainingsspiele
+        <small>Around the Clock, Bob's 27, 100 Darts, Checkout</small>
+      </button>
+      <div class="subpanel" id="panTrain">
+        <button type="button" class="btn primary" onclick="startATC()">Around the Clock</button>
+        <button type="button" class="btn primary" onclick="startBobs27()">Bob's 27</button>
+        <button type="button" class="btn" onclick="start100(20)">100 Darts auf 20</button>
+        <button type="button" class="btn" onclick="start100(19)">100 Darts auf 19</button>
+        <button type="button" class="btn" onclick="start100(25)">100 Darts auf Bull</button>
+        <button type="button" class="btn" onclick="startCheckout(41,80)">Checkout 41–80</button>
+        <button type="button" class="btn" onclick="startCheckout(41,120)">Checkout 41–120</button>
+      </div>
+
+      <button type="button" class="btn block" onclick="togglePanel('panGroup')">
+        Gruppenspiele
+        <small>Killer, Shanghai, Elimination</small>
+      </button>
+      <div class="subpanel" id="panGroup">
+        <button type="button" class="btn primary" onclick="startKiller()">Killer (3 Leben)</button>
+        <button type="button" class="btn primary" onclick="startShanghai()">Shanghai (7 Runden)</button>
+        <button type="button" class="btn" onclick="startElim(301)">Elimination (Ziel 301)</button>
+        <button type="button" class="btn" onclick="startElim(101)">Elimination (Ziel 101)</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 1: TURNIER -->
+  <section class="page" id="p1">
+    <div class="card">
+      <h2>K.-o.-Turnier</h2>
+      <p class="muted">Erstelle ein Turnier für 2, 4 oder 8 Spieler. Ergebnisse werden lokal gespeichert.</p>
+      <div class="row">Teilnehmer: <span id="tSizeBtns"></span></div>
+      <div class="row">Modus: <span id="tModeBtns"></span></div>
+      <div class="row" id="tNames"></div>
+      <div class="row">
+        <button type="button" class="btn primary" onclick="createTournament()">Turnier auslosen &amp; starten</button>
+        <button type="button" class="btn danger" onclick="clearTournament()">Turnier löschen</button>
+      </div>
+    </div>
+    <div class="card" id="tBracket"></div>
+  </section>
+
+  <!-- TAB 2: STATISTIKEN -->
+  <section class="page" id="p2">
+    <div class="card">
+      <div class="row" style="justify-content:space-between">
+        <h2 style="margin:0">Statistiken</h2>
+        <button type="button" class="btn danger" id="btnResetStats" onclick="askResetStats()">Zurücksetzen</button>
+      </div>
+      <div id="confirmResetStats" class="subpanel">
+        <p class="muted">Wirklich alle gespeicherten Spiele und Statistiken löschen?</p>
+        <button type="button" class="btn danger" onclick="doResetStats()">Ja, alles löschen</button>
+        <button type="button" class="btn" onclick="document.getElementById('confirmResetStats').classList.remove('open')">Abbrechen</button>
+      </div>
+      <div id="statsPlayers"></div>
+    </div>
+    <div class="card">
+      <h3>Letzte Spiele</h3>
+      <div id="statsHistory"></div>
+    </div>
+  </section>
+
+  <!-- TAB 3: EINSTELLUNGEN -->
+  <section class="page" id="p3">
+    <div class="card">
+      <h2>Eingabe &amp; Anzeige</h2>
+      <div class="row">Eingabemodus: <span id="vBtns"></span></div>
+    </div>
+
+    <div class="card">
+      <h2>Toneinstellungen</h2>
+      <div class="row">Caller (Ansage): <span id="cBtns"></span></div>
+      <div class="row">Dart-Sound (Treffer): <span id="sBtns"></span></div>
+      <h3>Eigene Stimme aufnehmen</h3>
+      <p class="muted">Ohne eigene Aufnahme spricht die Computerstimme. Hinweis: Auf dem iPad funktioniert das Mikrofon am besten in Safari über HTTPS.</p>
+      <div class="row">
+        <input type="text" id="voiceKey" value="180" list="voiceKeys" placeholder="z.B. 180">
+        <datalist id="voiceKeys">
+          <option value="180"></option><option value="140"></option><option value="100"></option>
+          <option value="Überworfen"></option><option value="Gewonnen"></option>
+        </datalist>
+        <button type="button" class="btn primary" id="btnRec" onclick="toggleRecord()">Aufnehmen</button>
+        <button type="button" class="btn" onclick="testVoice()">Anhören</button>
+      </div>
+      <div id="recMsg" class="muted">Bereit.</div>
+      <div id="voiceList" style="margin-top:10px"></div>
+    </div>
+
+    <div class="card">
+      <h2>App-Updates &amp; Datensicherung</h2>
+      <p class="muted">Aktuelle Version: <strong id="verSettings">1.0.0</strong></p>
+      <div class="row">
+        <button type="button" class="btn primary" onclick="checkForUpdates()">Auf Update prüfen</button>
+        <button type="button" class="btn" onclick="clearCacheAndReload()">Cache leeren &amp; neu laden</button>
+      </div>
+      <div id="updateStatus" class="muted" style="margin-top:6px"></div>
+      <h3>Backup (Export / Import)</h3>
+      <p class="muted">Sichere Statistiken, Turnier und eigene Stimmaufnahmen als JSON-Datei.</p>
+      <div class="row">
+        <button type="button" class="btn" onclick="exportBackup()">Daten exportieren</button>
+        <label class="btn" style="display:inline-block">Daten importieren<input type="file" accept="application/json" style="display:none" onchange="importBackup(event)"></label>
+      </div>
+      <div id="backupMsg" class="muted"></div>
+    </div>
+  </section>
+</main>
+
+<nav id="tabs" aria-label="Hauptnavigation">
+  <button type="button" class="on" data-tab="0" onclick="showTab(0)">
+    <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg>
+    <span>Spiel</span>
+  </button>
+  <button type="button" data-tab="1" onclick="showTab(1)">
+    <svg viewBox="0 0 24 24"><path d="M6 9H4a2 2 0 0 1 0-4h2m12 4h2a2 2 0 0 0 0-4h-2M6 5h12v5a6 6 0 0 1-12 0V5Zm6 11v4m-4 0h8"/></svg>
+    <span>Turnier</span>
+  </button>
+  <button type="button" data-tab="2" onclick="showTab(2)">
+    <svg viewBox="0 0 24 24"><path d="M4 20h16M7 16v-5m5 5V6m5 10v-3"/></svg>
+    <span>Statistiken</span>
+  </button>
+  <button type="button" data-tab="3" onclick="showTab(3)">
+    <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg>
+    <span>Einstellungen</span>
+  </button>
+</nav>
+</div>
+
+<!-- ACTIVE GAME VIEW -->
+<div id="game">
+  <div class="row" style="justify-content:space-between;margin-bottom:8px">
+    <span class="badge" id="gameModeBadge">501</span>
+    <button type="button" class="btn" style="margin:0;padding:8px 14px" onclick="backToMenu()">Menü</button>
+  </div>
+  <div class="gwrap">
+    <div id="boardWrap">
+      <svg id="board" viewBox="-200 -200 400 400"></svg>
+      <div id="pad"></div>
+    </div>
+    <div id="info">
+      <div id="pls"></div>
+      <div id="darts"></div>
+      <div id="msg"></div>
+      <div class="row">
+        <button type="button" class="btn" onclick="undo()">Zurück</button>
+        <button type="button" class="btn" onclick="miss()">Daneben</button>
+        <button type="button" class="btn primary" onclick="backToMenu()">Beenden</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const APP_VERSION = '1.0.0';
+document.getElementById('appVer').textContent = APP_VERSION;
+document.getElementById('verSettings').textContent = APP_VERSION;
+
+// ---------- STATE & STORAGE ----------
+const cfg = { g:501, i:'single', o:'double', n:2, v:'board', c:'on', s:'on', tSize:4, tMode:'501d' };
+let S = null, hist = [], mult = 1, activeTournamentMatch = null;
+let ac = null, recorder = null, voice = {};
+
+try { voice = JSON.parse(localStorage.getItem('dartsVoice')) || {}; } catch(e) { voice = {}; }
+function loadJSON(k, def){ try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : def; } catch(e){ return def; } }
+function saveJSON(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch(e){ return false; } }
+
+// ---------- TABS ----------
+function showTab(i){
+  try {
+    document.querySelectorAll('.page').forEach((p,k)=>p.classList.toggle('active', k===i));
+    document.querySelectorAll('#tabs button').forEach((b,k)=>b.classList.toggle('on', k===i));
+    if(i===1) renderTournament();
+    if(i===2) renderStats();
+    if(i===3) renderVoiceList();
+    window.scrollTo({top:0, behavior:'instant'});
+  } catch(e){}
+}
+function togglePanel(id){
+  const el = document.getElementById(id);
+  if(el) el.classList.toggle('open');
+}
+
+// ---------- OPTIONS ----------
+function makeBtns(id, key, list, cb){
+  const el = document.getElementById(id);
+  if(!el) return;
+  el.innerHTML = '';
+  list.forEach(([val, label])=>{
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'btn' + (cfg[key]===val ? ' on' : '');
+    b.textContent = label;
+    b.onclick = ()=>{ cfg[key]=val; makeBtns(id,key,list,cb); if(cb) cb(); };
+    el.appendChild(b);
+  });
+}
+function renderNames(){
+  const d = document.getElementById('names');
+  const old = [...d.querySelectorAll('input')].map(x=>x.value);
+  d.innerHTML = '';
+  for(let k=0;k<cfg.n;k++){
+    const inp = document.createElement('input');
+    inp.type = 'text';
+    inp.value = old[k] || ('Spieler '+(k+1));
+    d.appendChild(inp);
+  }
+}
+function renderTNames(){
+  const d = document.getElementById('tNames');
+  const old = [...d.querySelectorAll('input')].map(x=>x.value);
+  d.innerHTML = '';
+  for(let k=0;k<cfg.tSize;k++){
+    const inp = document.createElement('input');
+    inp.type = 'text';
+    inp.value = old[k] || ('Spieler '+(k+1));
+    d.appendChild(inp);
+  }
+}
+function renderOpts(){
+  makeBtns('nBtns','n',[[1,'1'],[2,'2'],[3,'3'],[4,'4']], renderNames);
+  makeBtns('gBtns','g',[[301,'301'],[501,'501'],[701,'701'],[1001,'1001']]);
+  makeBtns('iBtns','i',[['single','Single In'],['double','Double In']]);
+  makeBtns('oBtns','o',[['single','Single Out'],['double','Double Out']]);
+  makeBtns('vBtns','v',[['board','Dartscheibe'],['row','Zahlenreihe']]);
+  makeBtns('cBtns','c',[['on','An'],['off','Aus']]);
+  makeBtns('sBtns','s',[['on','An'],['off','Aus']]);
+  makeBtns('tSizeBtns','tSize',[[2,'2'],[4,'4'],[8,'8']], renderTNames);
+  makeBtns('tModeBtns','tMode',[['301s','301 Single'],['501d','501 Double'],['cr','Cricket']]);
+}
+renderOpts(); renderNames(); renderTNames();
+
+// ---------- AUDIO (iPad Safari safe) ----------
+function unlockAudio(){
+  try {
+    if(!ac) ac = new (window.AudioContext || window.webkitAudioContext)();
+    if(ac.state === 'suspended') ac.resume();
+  } catch(e){}
+}
+['pointerdown','touchstart','click'].forEach(ev=>window.addEventListener(ev, unlockAudio, {once:false, passive:true}));
+
+function playThud(){
+  if(cfg.s !== 'on') return;
+  try {
+    unlockAudio();
+    if(!ac) return;
+    const now = ac.currentTime;
+    // Tiefton-Kick
+    const osc = ac.createOscillator();
+    const og = ac.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(160, now);
+    osc.frequency.exponentialRampToValueAtTime(48, now + 0.06);
+    og.gain.setValueAtTime(0.45, now);
+    og.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
+    osc.connect(og); og.connect(ac.destination);
+    osc.start(now); osc.stop(now + 0.09);
+
+    // Kurzes Sisal-Rauschen
+    const len = Math.floor(ac.sampleRate * 0.06);
+    const buf = ac.createBuffer(1, len, ac.sampleRate);
+    const data = buf.getChannelData(0);
+    for(let i=0;i<len;i++) data[i] = (Math.random()*2-1) * Math.exp(-i/(len/6));
+    const src = ac.createBufferSource();
+    src.buffer = buf;
+    const f = ac.createBiquadFilter();
+    f.type = 'bandpass'; f.frequency.value = 950;
+    const g = ac.createGain(); g.gain.value = 0.25;
+    src.connect(f); f.connect(g); g.connect(ac.destination);
+    src.start(now);
+  } catch(e){}
+}
+
+function callVoice(key){
+  if(cfg.c !== 'on') return;
+  setTimeout(()=>{
+    if(voice[key]){
+      new Audio(voice[key]).play().catch(()=>{});
+    } else if(window.speechSynthesis){
+      try {
+        window.speechSynthesis.cancel();
+        const u = new SpeechSynthesisUtterance(String(key));
+        u.lang = 'de-DE';
+        window.speechSynthesis.speak(u);
+      } catch(e){}
+    }
+  }, 180);
+}
+
+async function toggleRecord(){
+  const btn = document.getElementById('btnRec');
+  const msg = document.getElementById('recMsg');
+  const key = document.getElementById('voiceKey').value.trim();
+  if(!key){ msg.textContent = 'Bitte zuerst eine Ansage eingeben.'; return; }
+  if(recorder && recorder.state === 'recording'){ recorder.stop(); return; }
+  if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
+    msg.textContent = 'Mikrofon wird hier nicht unterstützt. Bitte die Seite über HTTPS in Safari öffnen.';
+    return;
+  }
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({audio:true});
+    const mimes = ['audio/mp4','audio/webm','audio/ogg'];
+    const chosen = mimes.find(m=>window.MediaRecorder && MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(m)) || '';
+    const parts = [];
+    recorder = chosen ? new MediaRecorder(stream, {mimeType:chosen}) : new MediaRecorder(stream);
+    recorder.ondataavailable = e=>{ if(e.data && e.data.size>0) parts.push(e.data); };
+    recorder.onstop = ()=>{
+      stream.getTracks().forEach(t=>t.stop());
+      btn.textContent = 'Aufnehmen';
+      const blob = new Blob(parts, {type: recorder.mimeType || chosen || 'audio/mp4'});
+      const r = new FileReader();
+      r.onload = ()=>{
+        voice[key] = r.result;
+        if(saveJSON('dartsVoice', voice)) msg.textContent = 'Gespeichert: ' + key;
+        else msg.textContent = 'Speicher voll – Aufnahme nur temporär verfügbar.';
+        renderVoiceList();
+      };
+      r.readAsDataURL(blob);
+    };
+    recorder.start();
+    btn.textContent = 'Stopp';
+    msg.textContent = 'Aufnahme läuft… Sprich jetzt: ' + key;
+  } catch(e){
+    msg.textContent = 'Mikrofon-Zugriff verweigert oder blockiert. In Safari bitte Mikrofon erlauben.';
+  }
+}
+
+function testVoice(){
+  const key = document.getElementById('voiceKey').value.trim() || '180';
+  if(voice[key]) new Audio(voice[key]).play().catch(()=>{});
+  else if(window.speechSynthesis){
+    const u = new SpeechSynthesisUtterance(key); u.lang='de-DE'; window.speechSynthesis.speak(u);
+  }
+}
+
+function renderVoiceList(){
+  const el = document.getElementById('voiceList');
+  if(!el) return;
+  const keys = Object.keys(voice);
+  if(!keys.length){ el.innerHTML = '<span class="muted">Noch keine eigenen Aufnahmen gespeichert.</span>'; return; }
+  el.innerHTML = keys.map(k=>`<div class="row" style="justify-content:space-between;background:#f0f8ff;padding:6px 10px;border-radius:10px">
+    <strong>${escapeHtml(k)}</strong>
+    <span>
+      <button type="button" class="btn" style="padding:6px 10px;font-size:14px;margin:0 4px 0 0" onclick="new Audio(voice[${JSON.stringify(k)}]).play().catch(()=>{})">Test</button>
+      <button type="button" class="btn danger" style="padding:6px 10px;font-size:14px;margin:0" onclick="deleteVoice(${JSON.stringify(k)})">Löschen</button>
+    </span>
+  </div>`).join('');
+}
+function deleteVoice(k){ delete voice[k]; saveJSON('dartsVoice', voice); renderVoiceList(); }
+function escapeHtml(s){ return String(s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+// ---------- BOARD & PAD ----------
+const ORDER = [20,1,18,4,13,6,10,15,2,17,3,19,7,16,8,11,14,9,12,5];
+function pt(r,a){ const t=a*Math.PI/180; return [(r*Math.sin(t)).toFixed(2),(-r*Math.cos(t)).toFixed(2)]; }
+function ring(r1,r2,a1,a2){ const p=[pt(r2,a1),pt(r2,a2),pt(r1,a2),pt(r1,a1)]; return `M${p[0]}A${r2},${r2} 0 0 1 ${p[1]}L${p[2]}A${r1},${r1} 0 0 0 ${p[3]}Z`; }
+function drawBoard(){
+  let h = '<circle r="198" fill="#0f172a"/>';
+  ORDER.forEach((n,k)=>{
+    const a1=k*18-9, a2=k*18+9, dark=k%2===0;
+    const c1=dark?'#1a1a1a':'#f0e6c8', c2=dark?'#c0392b':'#1e8449';
+    [[18,93,1,c1],[93,111,3,c2],[111,156,1,c1],[156,174,2,c2]].forEach(([r1,r2,m,c])=>{
+      h += `<path d="${ring(r1,r2,a1,a2)}" fill="${c}" stroke="#888" stroke-width="0.6" onclick="hit(${m},${n})"/>`;
+    });
+    const [x,y] = pt(186,k*18);
+    h += `<text x="${x}" y="${y}" fill="#fff" font-size="17" text-anchor="middle" dominant-baseline="central">${n}</text>`;
+  });
+  h += '<circle r="18" fill="#1e8449" stroke="#888" onclick="hit(1,25)"/><circle r="8" fill="#c0392b" stroke="#888" onclick="hit(2,25)"/>';
+  document.getElementById('board').innerHTML = h;
+}
+function drawPad(){
+  const el = document.getElementById('pad');
+  let h = `<div class="row" style="justify-content:center">
+    <button type="button" class="${mult===1?'on':''}" onclick="mult=1;drawPad()">Single</button>
+    <button type="button" class="${mult===2?'on':''}" onclick="mult=2;drawPad()">Double</button>
+    <button type="button" class="${mult===3?'on':''}" onclick="mult=3;drawPad()">Triple</button>
+  </div><div class="pgrid">`;
+  for(let n=1;n<=20;n++) h += `<button type="button" onclick="padHit(${n})">${n}</button>`;
+  h += `<button type="button" onclick="hit(1,25);mult=1;drawPad()">25</button>`;
+  h += `<button type="button" onclick="hit(2,25);mult=1;drawPad()">Bull</button>`;
+  h += `<button type="button" onclick="miss()" style="grid-column:span 3">Daneben (0)</button>`;
+  h += '</div>';
+  el.innerHTML = h;
+}
+function padHit(n){ hit(mult, n); mult=1; drawPad(); }
+
+// ---------- GAME FLOW ----------
+function getPlayerNames(){
+  return [...document.querySelectorAll('#names input')].map(x=>x.value.trim()||'Spieler');
+}
+function openGameScreen(label){
+  document.getElementById('setup').style.display = 'none';
+  document.getElementById('game').classList.add('active');
+  document.getElementById('gameModeBadge').textContent = label;
+  drawBoard(); drawPad();
+  const isRow = cfg.v === 'row';
+  document.getElementById('board').style.display = isRow ? 'none' : 'block';
+  document.getElementById('pad').style.display = isRow ? 'block' : 'none';
+  hist = [];
+  unlockAudio();
+  renderGame();
+}
+function backToMenu(){
+  activeTournamentMatch = null;
+  document.getElementById('game').classList.remove('active');
+  document.getElementById('setup').style.display = 'block';
+  renderTournament();
+}
+function quickGame(){ cfg.g=501; cfg.i='single'; cfg.o='double'; startX01(); }
+
+function startX01(namesOverride, gOverride, outOverride){
+  const nm = namesOverride || getPlayerNames();
+  const gVal = gOverride || cfg.g;
+  const outVal = outOverride || cfg.o;
+  const inn = cfg.i === 'single';
+  S = { type:'x01', label:`${gVal} (${outVal==='double'?'DO':'SO'})`, g:gVal, out:outVal, c:0, d:[], win:null, ts:gVal, tin:inn,
+    p:nm.map(n=>({n, s:gVal, in:inn, k:0})) };
+  openGameScreen(S.label);
+}
+
+const CR = [20,19,18,17,16,15,25];
+function startCricket(cut, namesOverride){
+  const nm = namesOverride || getPlayerNames();
+  S = { type:'cricket', cut:!!cut, label: cut?'Cricket Cut Throat':'Cricket Standard', c:0, d:[], win:null,
+    p:nm.map(n=>({n, s:0, m:{}})) };
+  openGameScreen(S.label);
+}
+
+function startATC(){
+  const nm = getPlayerNames();
+  S = { type:'atc', label:'Around the Clock', c:0, d:[], win:null, p:nm.map(n=>({n, s:1})) };
+  openGameScreen(S.label);
+}
+function startBobs27(){
+  const nm = getPlayerNames();
+  S = { type:'bobs', label:"Bob's 27", c:0, d:[], win:null, round:1, hitRound:false, p:nm.map(n=>({n, s:27, out:false})) };
+  openGameScreen(S.label);
+}
+function start100(target){
+  const nm = getPlayerNames();
+  S = { type:'d100', target, label:`100 Darts auf ${target===25?'Bull':target}`, c:0, d:[], win:null, p:nm.map(n=>({n, s:0, k:0})) };
+  openGameScreen(S.label);
+}
+function startCheckout(min,max){
+  const nm = getPlayerNames();
+  const t = Math.floor(Math.random()*(max-min+1))+min;
+  S = { type:'co', min, max, target:t, label:`Checkout ${min}–${max}`, c:0, d:[], win:null, ts:t, p:nm.map(n=>({n, s:t, wins:0})) };
+  openGameScreen(S.label);
+}
+function startKiller(){
+  const nm = getPlayerNames();
+  const pool = [...ORDER];
+  const nums = nm.map(()=>{ const i=Math.floor(Math.random()*pool.length); return pool.splice(i,1)[0]; });
+  S = { type:'killer', label:'Killer', c:0, d:[], win:null, p:nm.map((n,k)=>({n, num:nums[k], killer:false, s:3})) };
+  openGameScreen(S.label);
+}
+function startShanghai(){
+  const nm = getPlayerNames();
+  S = { type:'shanghai', label:'Shanghai (7 Runden)', c:0, d:[], win:null, round:1, rhits:[], p:nm.map(n=>({n, s:0})) };
+  openGameScreen(S.label);
+}
+function startElim(target){
+  const nm = getPlayerNames();
+  S = { type:'elim', target, label:`Elimination (Ziel ${target})`, c:0, d:[], win:null, ts:0, p:nm.map(n=>({n, s:0})) };
+  openGameScreen(S.label);
+}
+
+function pushHist(){ hist.push(JSON.stringify(S)); if(hist.length>60) hist.shift(); }
+function undo(){ if(!hist.length) return; S = JSON.parse(hist.pop()); renderGame(); }
+function hit(m,n){ playThud(); processThrow(m,n); }
+function miss(){ playThud(); processThrow(0,0); }
+
+function fmtDart(m,n){ if(!m||!n) return '0'; return (m===3?'T':m===2?'D':'') + (n===25?'B':n); }
+
+function processThrow(m,n){
+  if(!S || S.win!==null) return;
+  pushHist();
+  const P = S.p[S.c];
+  let msg = '';
+  const dartStr = fmtDart(m,n);
+
+  if(S.type === 'x01'){
+    let pts = m*n;
+    if(!P.in){ if(m===2) P.in=true; else pts=0; }
+    const ns = P.s - pts;
+    P.k = (P.k||0) + 1;
+    if(ns<0 || (S.out==='double' && (ns===1 || (ns===0 && m!==2)))){
+      P.s = S.ts; P.in = S.tin;
+      msg = P.n + ': überworfen!';
+      callVoice('Überworfen');
+      nextPlayerX01();
+    } else {
+      P.s = ns;
+      S.d.push(dartStr);
+      if(ns===0){
+        S.win = S.c;
+        msg = P.n + ' gewinnt!';
+        callVoice('Gewonnen');
+        saveX01Game();
+        finishTournamentMatch(P.n);
+      } else if(S.d.length===3){
+        const scored = S.ts - P.s;
+        callVoice(String(scored));
+        nextPlayerX01();
+      }
+    }
+  }
+  else if(S.type === 'cricket'){
+    S.d.push(dartStr);
+    if(CR.includes(n)){
+      const have = P.m[n]||0;
+      const extra = Math.max(0, have + m - 3);
+      P.m[n] = Math.min(3, have + m);
+      const open = S.p.filter((p,k)=>k!==S.c && (p.m[n]||0)<3);
+      if(extra && open.length){
+        if(S.cut) open.forEach(p=>p.s += extra*n);
+        else P.s += extra*n;
+      }
+    }
+    const done = S.p.findIndex(p=>CR.every(x=>p.m[x]===3) && S.p.every(o=>S.cut?p.s<=o.s:p.s>=o.s));
+    if(done>=0){
+      S.win = done;
+      msg = S.p[done].n + ' gewinnt!';
+      callVoice('Gewonnen');
+      finishTournamentMatch(S.p[done].n);
+    } else if(S.d.length===3){
+      S.c = (S.c+1)%S.p.length; S.d = [];
+    }
+  }
+  else if(S.type === 'atc'){
+    S.d.push(dartStr);
+    if(n===P.s){
+      if(P.s===20) P.s=25;
+      else if(P.s===25){ S.win=S.c; msg=P.n+' gewinnt Around the Clock!'; callVoice('Gewonnen'); }
+      else P.s++;
+    }
+    if(S.win===null && S.d.length===3){ S.c=(S.c+1)%S.p.length; S.d=[]; }
+  }
+  else if(S.type === 'bobs'){
+    S.d.push(dartStr);
+    if(m===2 && n===S.round){ P.s += S.round*2; S.hitRound=true; }
+    if(S.d.length===3){
+      if(!S.hitRound) P.s -= S.round*2;
+      S.hitRound=false; S.d=[];
+      if(P.s<0) P.out=true;
+      if(S.c===S.p.length-1){
+        if(S.round>=20){ const best=S.p.reduce((a,b,i)=>b.s>S.p[a].s?i:a,0); S.win=best; msg=S.p[best].n+' gewinnt Bob's 27!'; callVoice('Gewonnen'); }
+        else S.round++;
+      }
+      S.c = (S.c+1)%S.p.length;
+    }
+  }
+  else if(S.type === 'd100'){
+    S.d.push(dartStr); P.k++;
+    if(n===S.target) P.s += (S.target===25 ? m : m);
+    if(P.k>=100){
+      if(S.c===S.p.length-1){ const best=S.p.reduce((a,b,i)=>b.s>S.p[a].s?i:a,0); S.win=best; msg=S.p[best].n+' gewinnt!'; callVoice('Gewonnen'); }
+      else { S.c++; S.d=[]; }
+    } else if(S.d.length===3){ S.d=[]; }
+  }
+  else if(S.type === 'co'){
+    const pts = m*n, ns = P.s - pts;
+    S.d.push(dartStr);
+    if(ns===0 && m===2){
+      P.wins++; msg='Check! '+P.n; callVoice('Gewonnen');
+      const nt = Math.floor(Math.random()*(S.max-S.min+1))+S.min;
+      P.s = nt; S.ts = nt; S.d = [];
+    } else if(ns<2){
+      P.s = S.ts; msg='Überworfen!'; S.d=[];
+    } else {
+      P.s = ns;
+      if(S.d.length===3){ P.s = S.ts; S.d=[]; }
+    }
+  }
+  else if(S.type === 'killer'){
+    S.d.push(dartStr);
+    if(!P.killer && n===P.num && m===2){ P.killer=true; msg=P.n+' ist jetzt Killer!'; }
+    else if(P.killer){
+      S.p.forEach(o=>{ if(o.num===n && o.s>0){ o.s = Math.max(0, o.s - m); msg=`${o.n} verliert ${m} Leben!`; }});
+    }
+    const alive = S.p.map((p,i)=>p.s>0?i:-1).filter(i=>i>=0);
+    if(alive.length===1){ S.win=alive[0]; msg=S.p[alive[0]].n+' gewinnt Killer!'; callVoice('Gewonnen'); }
+    else if(S.d.length===3){ do{ S.c=(S.c+1)%S.p.length; }while(S.p[S.c].s<=0); S.d=[]; }
+  }
+  else if(S.type === 'shanghai'){
+    S.d.push(dartStr);
+    if(n===S.round){ P.s += m*n; S.rhits.push(m); }
+    if(S.rhits.includes(1)&&S.rhits.includes(2)&&S.rhits.includes(3)){
+      S.win=S.c; msg='SHANGHAI! '+P.n+' gewinnt!'; callVoice('Gewonnen');
+    } else if(S.d.length===3){
+      S.rhits=[]; S.d=[];
+      if(S.c===S.p.length-1){
+        if(S.round>=7){ const best=S.p.reduce((a,b,i)=>b.s>S.p[a].s?i:a,0); S.win=best; msg=S.p[best].n+' gewinnt Shanghai!'; callVoice('Gewonnen'); }
+        else S.round++;
+      }
+      S.c=(S.c+1)%S.p.length;
+    }
+  }
+  else if(S.type === 'elim'){
+    S.d.push(dartStr);
+    const ns = P.s + m*n;
+    if(ns>S.target){ P.s=S.ts; msg='Überworfen!'; S.c=(S.c+1)%S.p.length; S.ts=S.p[S.c].s; S.d=[]; }
+    else {
+      P.s = ns;
+      S.p.forEach((o,k)=>{ if(k!==S.c && o.s===P.s && o.s>0){ o.s=0; msg=o.n+' wurde eliminiert!'; }});
+      if(P.s===S.target){ S.win=S.c; msg=P.n+' gewinnt Elimination!'; callVoice('Gewonnen'); }
+      else if(S.d.length===3){ S.c=(S.c+1)%S.p.length; S.ts=S.p[S.c].s; S.d=[]; }
+    }
+  }
+  renderGame(msg);
+}
+
+function nextPlayerX01(){
+  S.c = (S.c+1)%S.p.length;
+  S.d = [];
+  S.ts = S.p[S.c].s;
+  S.tin = S.p[S.c].in;
+}
+
+function renderGame(msg){
+  if(!S) return;
+  const pls = document.getElementById('pls');
+  if(S.type === 'cricket'){
+    let h = '<table class="cr"><tr><th>Feld</th>';
+    S.p.forEach((p,k)=>h+=`<th class="${k===S.c?'act':''}">${escapeHtml(p.n)}</th>`);
+    h += '</tr>';
+    CR.forEach(n=>{
+      h += `<tr><td>${n===25?'Bull':n}</td>`;
+      S.p.forEach((p,k)=>h+=`<td class="${k===S.c?'act':''}">${['','／','✕','Ⓧ'][p.m[n]||0]}</td>`);
+      h += '</tr>';
+    });
+    h += '<tr><td>Punkte</td>';
+    S.p.forEach((p,k)=>h+=`<td class="${k===S.c?'act':''}"><strong>${p.s}</strong></td>`);
+    h += '</tr></table>';
+    pls.innerHTML = h;
+  } else {
+    pls.innerHTML = S.p.map((p,k)=>{
+      let sub = '';
+      if(S.type==='killer') sub = `Zahl: ${p.num}${p.killer?' · KILLER':''} · Leben`;
+      else if(S.type==='bobs') sub = `Runde D${S.round}${p.out?' · raus':''}`;
+      else if(S.type==='d100') sub = `Darts: ${p.k}/100`;
+      else if(S.type==='shanghai') sub = `Runde: ${S.round}/7`;
+      else if(S.type==='co') sub = `Checks: ${p.wins}`;
+      else if(S.type==='atc') sub = `Zielzahl`;
+      return `<div class="pl${k===S.c?' act':''}">
+        <div><div class="pname">${escapeHtml(p.n)}</div>${sub?`<div class="psub">${sub}</div>`:''}</div>
+        <div class="pscore">${p.s===25&&S.type==='atc'?'Bull':p.s}</div>
+      </div>`;
+    }).join('');
+  }
+  document.getElementById('darts').innerHTML = [0,1,2].map(i=>`<span>${S.d[i]||'-'}</span>`).join('');
+  document.getElementById('msg').textContent = msg || '';
+}
+
+// ---------- STATS ----------
+function getGames(){ return loadJSON('ssGames', []); }
+function saveX01Game(){
+  const g = getGames();
+  g.push({ d:new Date().toLocaleDateString('de-DE'), g:S.g,
+    p:S.p.map((p,k)=>({ n:p.n, k:p.k||0, pts:S.g-p.s, w:k===S.win })) });
+  saveJSON('ssGames', g.slice(-200));
+}
+function renderStats(){
+  const g = getGames();
+  const plBox = document.getElementById('statsPlayers');
+  const hBox = document.getElementById('statsHistory');
+  if(!g.length){
+    plBox.innerHTML = '<p class="muted">Noch keine abgeschlossenen X01-Spiele vorhanden.</p>';
+    hBox.innerHTML = '';
+    return;
+  }
+  const map = {};
+  g.forEach(x=>x.p.forEach(p=>{
+    const a = map[p.n] = map[p.n] || {l:0,w:0,k:0,pts:0};
+    a.l++; if(p.w) a.w++; a.k += p.k||0; a.pts += p.pts||0;
+  }));
+  plBox.innerHTML = Object.entries(map).map(([n,a])=>{
+    const avg = a.k ? (a.pts/a.k*3).toFixed(1).replace('.',',') : '0,0';
+    const wr = Math.round(a.w/a.l*100);
+    return `<div class="match"><strong>${escapeHtml(n)}</strong><span class="muted">Ø ${avg} · Siege ${a.w}/${a.l} (${wr}%)</span></div>`;
+  }).join('');
+  hBox.innerHTML = g.slice(-10).reverse().map(x=>`<div class="match"><strong>${x.g} am ${x.d}</strong><span class="muted">${x.p.map(p=>(p.w?'🏆 ':'')+escapeHtml(p.n)).join(', ')}</span></div>`).join('');
+}
+function askResetStats(){ document.getElementById('confirmResetStats').classList.add('open'); }
+function doResetStats(){ saveJSON('ssGames', []); document.getElementById('confirmResetStats').classList.remove('open'); renderStats(); }
+
+// ---------- TOURNAMENT ----------
+function getT(){ return loadJSON('ssTournament', null); }
+function saveT(t){ saveJSON('ssTournament', t); }
+function createTournament(){
+  const names = [...document.querySelectorAll('#tNames input')].map((x,i)=>x.value.trim()||('Spieler '+(i+1)));
+  for(let i=names.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [names[i],names[j]]=[names[j],names[i]]; }
+  const rounds = [];
+  const first = [];
+  for(let i=0;i<names.length;i+=2) first.push({p1:names[i], p2:names[i+1], winner:null});
+  rounds.push(first);
+  let count = first.length;
+  while(count>1){
+    count = count/2;
+    rounds.push(Array.from({length:count}, ()=>({p1:null, p2:null, winner:null})));
+  }
+  saveT({mode:cfg.tMode, rounds});
+  renderTournament();
+}
+function clearTournament(){ localStorage.removeItem('ssTournament'); renderTournament(); }
+function renderTournament(){
+  const box = document.getElementById('tBracket');
+  const T = getT();
+  if(!T){ box.innerHTML = '<p class="muted">Noch kein aktives Turnier.</p>'; return; }
+  const names = ['Finale','Halbfinale','Viertelfinale'];
+  let h = `<h2>Turnierbaum (${T.mode==='cr'?'Cricket':T.mode==='301s'?'301 Single Out':'501 Double Out'})</h2>`;
+  T.rounds.forEach((r,ri)=>{
+    const rLabel = names[T.rounds.length-1-ri] || (`Runde ${ri+1}`);
+    h += `<div class="round"><h3>${rLabel}</h3>`;
+    r.forEach((m,mi)=>{
+      const ready = m.p1 && m.p2 && !m.winner;
+      h += `<div class="match ${m.winner?'done':''}">
+        <div><strong>${escapeHtml(m.p1||'—')}</strong> vs. <strong>${escapeHtml(m.p2||'—')}</strong>${m.winner?` <span class="badge">🏆 ${escapeHtml(m.winner)}</span>`:''}</div>
+        ${ready?`<button type="button" class="btn primary" style="margin:0;padding:8px 12px;font-size:15px" onclick="playTMatch(${ri},${mi})">Spielen</button>`:''}
+      </div>`;
+    });
+    h += '</div>';
+  });
+  box.innerHTML = h;
+}
+function playTMatch(ri,mi){
+  const T = getT(); if(!T) return;
+  const m = T.rounds[ri][mi];
+  activeTournamentMatch = {ri,mi};
+  if(T.mode==='cr') startCricket(false,[m.p1,m.p2]);
+  else if(T.mode==='301s') startX01([m.p1,m.p2], 301, 'single');
+  else startX01([m.p1,m.p2], 501, 'double');
+}
+function finishTournamentMatch(winnerName){
+  if(!activeTournamentMatch) return;
+  const T = getT(); if(!T) return;
+  const {ri,mi} = activeTournamentMatch;
+  T.rounds[ri][mi].winner = winnerName;
+  if(T.rounds[ri+1]){
+    const next = T.rounds[ri+1][Math.floor(mi/2)];
+    if(mi%2===0) next.p1 = winnerName; else next.p2 = winnerName;
+  }
+  saveT(T);
+  activeTournamentMatch = null;
+}
+
+// ---------- PWA & UPDATE ----------
+let waitingWorker = null;
+if('serviceWorker' in navigator && location.protocol.startsWith('http')){
+  navigator.serviceWorker.register('./sw.js').then(reg=>{
+    reg.addEventListener('updatefound', ()=>{
+      const nw = reg.installing;
+      nw.addEventListener('statechange', ()=>{
+        if(nw.state==='installed' && navigator.serviceWorker.controller){
+          waitingWorker = nw;
+          document.getElementById('updateBanner').classList.add('show');
+        }
+      });
+    });
+  }).catch(()=>{});
+}
+function applyUpdate(){ location.reload(); }
+async function checkForUpdates(){
+  const st = document.getElementById('updateStatus');
+  if(!('serviceWorker' in navigator) || !location.protocol.startsWith('http')){
+    st.textContent = 'Updates funktionieren automatisch, sobald die App über HTTPS (z. B. GitHub Pages) läuft.';
+    return;
+  }
+  try {
+    const reg = await navigator.serviceWorker.getRegistration();
+    if(reg){ await reg.update(); st.textContent = 'Geprüft – du bist auf dem neuesten Stand (oder lade neu, falls ein Update angezeigt wird).'; }
+    else st.textContent = 'Kein Service Worker aktiv.';
+  } catch(e){ st.textContent = 'Prüfung fehlgeschlagen.'; }
+}
+async function clearCacheAndReload(){
+  try {
+    if('caches' in window){
+      const keys = await caches.keys();
+      await Promise.all(keys.map(k=>caches.delete(k)));
+    }
+    if('serviceWorker' in navigator){
+      const regs = await navigator.serviceWorker.getRegistrations();
+      await Promise.all(regs.map(r=>r.unregister()));
+    }
+  } catch(e){}
+  location.reload();
+}
+
+// ---------- BACKUP ----------
+function exportBackup(){
+  const data = {
+    version: APP_VERSION,
+    date: new Date().toISOString(),
+    ssGames: getGames(),
+    ssTournament: getT(),
+    dartsVoice: voice
+  };
+  const blob = new Blob([JSON.stringify(data, null, 2)], {type:'application/json'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'schroederscorer-backup.json';
+  a.click();
+  document.getElementById('backupMsg').textContent = 'Backup exportiert.';
+}
+function importBackup(ev){
+  const file = ev.target.files[0]; if(!file) return;
+  const r = new FileReader();
+  r.onload = ()=>{
+    try {
+      const d = JSON.parse(r.result);
+      if(d.ssGames) saveJSON('ssGames', d.ssGames);
+      if(d.ssTournament) saveJSON('ssTournament', d.ssTournament);
+      if(d.dartsVoice){ voice = d.dartsVoice; saveJSON('dartsVoice', voice); renderVoiceList(); }
+      document.getElementById('backupMsg').textContent = 'Backup erfolgreich importiert!';
+      renderStats(); renderTournament();
+    } catch(e){
+      document.getElementById('backupMsg').textContent = 'Ungültige Backup-Datei.';
+    }
+  };
+  r.readAsText(file);
+}
+</script>
+</body>
+</html>
